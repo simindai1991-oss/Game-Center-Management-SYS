@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Center 管理 - Maker PC</title>
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Element Plus Styles -->
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+    <!-- Element Plus Script -->
+    <script src="https://unpkg.com/element-plus"></script>
+    <!-- Element Plus Icons -->
+    <script src="https://unpkg.com/element-plus/dist/index.iife.min.js"></script>
+    <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+
+    <!-- =========================================================================
+         [ 文件 1: 全局样式 ] (对应本地: src/assets/style.css)
+         ========================================================================= -->
+    <style>
+        :root {
+            --el-color-primary: #24be58;
+            --el-color-primary-light-3: #65d28a;
+            --el-color-primary-light-5: #91e1ad;
+            --el-color-primary-light-7: #beeed0;
+            --el-color-primary-light-9: #e9f8ee;
+            --el-color-primary-dark-2: #1e9846;
+            --sidebar-bg-color: rgb(33, 90, 97);
+            --sidebar-text-color: rgb(191, 203, 217);
+            --header-bg-color: #ffffff;
+            --main-bg-color: #f0f2f5;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body, html {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--main-bg-color);
+            color: #333;
+        }
+
+        #app { height: 100vh; display: flex; overflow: hidden; }
+
+        /* --- 侧边栏布局样式 --- */
+        .layout-sidebar {
+            width: 210px;
+            background-color: var(--sidebar-bg-color);
+            color: var(--sidebar-text-color);
+            display: flex;
+            flex-direction: column;
+            transition: width 0.3s;
+            z-index: 1001;
+            flex-shrink: 0;
+        }
+
+        .layout-sidebar .logo-container {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            padding-left: 20px;
+            background-color: rgba(0, 0, 0, 0.1);
+            color: #fff;
+            font-weight: bold;
+            font-size: 18px;
+            letter-spacing: 1px;
+        }
+
+        .layout-sidebar .el-menu { border-right: none; background-color: transparent; }
+        .layout-sidebar .el-menu-item, .layout-sidebar .el-sub-menu__title { color: var(--sidebar-text-color) !important; }
+        .layout-sidebar .el-menu-item:hover, .layout-sidebar .el-sub-menu__title:hover { background-color: rgba(0, 0, 0, 0.1) !important; }
+        .layout-sidebar .el-menu-item.is-active {
+            color: #fff !important;
+            background-color: rgba(0, 0, 0, 0.2) !important;
+            border-left: 3px solid var(--el-color-primary);
+        }
+
+        /* --- 主体区布局样式 --- */
+        .layout-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background-color: var(--main-bg-color); }
+
+        .layout-header {
+            height: 60px;
+            background-color: var(--header-bg-color);
+            border-bottom: 1px solid #e6e6e6;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-shadow: 0 1px 4px rgba(0,21,41,.08);
+            z-index: 1000;
+        }
+
+        .layout-header .header-left { display: flex; align-items: center; }
+        .layout-header .hamburger { cursor: pointer; margin-right: 20px; font-size: 20px; color: #666; transition: color 0.3s; }
+        .layout-header .hamburger:hover { color: var(--el-color-primary); }
+
+        .layout-header .user-info { display: flex; align-items: center; cursor: pointer; color: #666; font-size: 14px; }
+        .layout-header .user-info .avatar {
+            width: 32px; height: 32px; border-radius: 50%; background-color: var(--el-color-primary-light-5);
+            margin-right: 8px; display: flex; align-items: center; justify-content: center; color: #1a484d; font-weight: bold;
+        }
+
+        .layout-content { flex: 1; padding: 20px; overflow-y: auto; position: relative; }
+
+        /* --- 视图内部组件样式 --- */
+        .filter-container {
+            background: #fff; padding: 16px 20px; border-radius: 4px; margin-bottom: 16px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+        }
+
+        .table-container { background: #fff; padding: 20px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+        .game-icon-preview { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; border: 1px solid #ebeef5; cursor: pointer; }
+        .game-name-wrapper { display: flex; flex-direction: column; justify-content: center; }
+        .game-name-text { font-weight: 600; color: #303133; margin-bottom: 4px; }
+
+        .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+        .status-on { background-color: var(--el-color-primary); box-shadow: 0 0 4px var(--el-color-primary-light-3); }
+        .status-off { background-color: #f5222d; }
+        
+        .pagination-container { margin-top: 20px; display: flex; justify-content: flex-end; }
+        
+        .empty-placeholder { padding: 40px; text-align: center; color: #909399; background: #fff; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+        const { createApp, ref, reactive, computed, onMounted, defineComponent } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+
+        /* =========================================================================
+         * [ 文件 2: API 服务层 ] (对应本地: src/api/game.js)
+         * 这里用于模拟后端接口请求和数据
+         * ========================================================================= */
+        const apiService = {
+            games: [
+                {
+                    game_id: 'GM10001', game_provider: 'iLOTBET', game_name: 'Super Slots', game_icon: 'https://placehold.co/100x100/24be58/white?text=Slots', 
+                    game_bg: '', game_bg_lottie: '', game_category: 'Slots', game_desc: 'Exciting slot game', jump_url: 'https://ilotbet.com/game/slots', 
+                    crowd_rule: '', sort_weight: 100, status: 'ON_SHELF', is_hot: true, is_new: true, operator: 'simin.dai', update_time: '2026-08-17 10:00:00'
+                },
+                {
+                    game_id: 'GM10002', game_provider: 'Evolution', game_name: 'Crazy Time', game_icon: 'https://placehold.co/100x100/ff4d4f/white?text=Crazy', 
+                    game_bg: '', game_bg_lottie: '', game_category: 'Live Casino', game_desc: 'Live casino game show', jump_url: 'https://ilotbet.com/game/crazytime', 
+                    crowd_rule: 'vip_only', sort_weight: 90, status: 'ON_SHELF', is_hot: true, is_new: false, operator: 'system', update_time: '2026-08-16 15:30:00'
+                },
+                {
+                    game_id: 'GM10003', game_provider: 'Spribe', game_name: 'Aviator', game_icon: 'https://placehold.co/100x100/1677ff/white?text=Aviator', 
+                    game_bg: '', game_bg_lottie: '', game_category: 'Crash Games', game_desc: 'Popular crash game', jump_url: 'https://ilotbet.com/game/aviator', 
+                    crowd_rule: '', sort_weight: 80, status: 'OFF_SHELF', is_hot: false, is_new: false, operator: 'simin.dai', update_time: '2026-08-15 09:12:00'
+                }
+            ],
+            
+            getGames(params) {
+                return new Promise(resolve => {
+                    setTimeout(() => {
+                        let result = [...this.games];
+                        if (params.game_provider) result = result.filter(g => g.game_provider === params.game_provider);
+                        if (params.game_category) result = result.filter(g => g.game_category === params.game_category);
+                        if (params.keyword) {
+                            const kw = params.keyword.toLowerCase();
+                            result = result.filter(g => g.game_name.toLowerCase().includes(kw) || g.game_id.toLowerCase().includes(kw));
+                        }
+                        result.sort((a, b) => b.sort_weight - a.sort_weight);
+                        const total = result.length;
+                        const start = (params.page - 1) * params.limit;
+                        const pagedData = result.slice(start, start + params.limit);
+                        resolve({ data: pagedData, total: total });
+                    }, 400); 
+                });
+            },
+            
+            addGame(data) {
+                return new Promise(resolve => {
+                    setTimeout(() => {
+                        const newGame = { ...data, game_id: 'GM' + Math.floor(Math.random() * 10000) + 20000, operator: 'simin.dai', update_time: this._getCurrentTime() };
+                        this.games.unshift(newGame);
+                        resolve({ success: true, data: newGame });
+                    }, 300);
+                });
+            },
+            
+            updateGame(data) {
+                return new Promise(resolve => {
+                    setTimeout(() => {
+                        const index = this.games.findIndex(g => g.game_id === data.game_id);
+                        if (index > -1) {
+                            this.games[index] = { ...data, operator: 'simin.dai', update_time: this._getCurrentTime() };
+                            resolve({ success: true });
+                        } else resolve({ success: false, message: 'Not found' });
+                    }, 300);
+                });
+            },
+            
+            deleteGame(id) {
+                return new Promise(resolve => {
+                    setTimeout(() => {
+                        this.games = this.games.filter(g => g.game_id !== id);
+                        resolve({ success: true });
+                    }, 300);
+                });
+            },
+            
+            _getCurrentTime() {
+                const now = new Date();
+                const pad = (n) => n < 10 ? '0' + n : n;
+                return `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            }
+        };
+
+        /* =========================================================================
+         * [ 文件 3: 视图层 ] (对应本地: src/views/GameContentManage.vue)
+         * 包含游戏列表、搜索、分页、增删改查表单的核心业务逻辑
+         * ========================================================================= */
+        const GameContentManageView = defineComponent({
+            template: `
+                <div class="game-content-container">
+                    <!-- Filter Area -->
+                    <div class="filter-container">
+                        <el-select v-model="listQuery.game_provider" placeholder="游戏提供方" style="width: 160px;" clearable>
+                            <el-option label="iLOTBET" value="iLOTBET"></el-option>
+                            <el-option label="Evolution" value="Evolution"></el-option>
+                            <el-option label="Spribe" value="Spribe"></el-option>
+                        </el-select>
+                        
+                        <el-select v-model="listQuery.game_category" placeholder="游戏分类" style="width: 160px;" clearable>
+                            <el-option label="Crash Games" value="Crash Games"></el-option>
+                            <el-option label="Slots" value="Slots"></el-option>
+                            <el-option label="Table Games" value="Table Games"></el-option>
+                            <el-option label="Live Casino" value="Live Casino"></el-option>
+                        </el-select>
+
+                        <el-input v-model="listQuery.keyword" placeholder="搜索游戏名称或ID" style="width: 240px;" clearable @keyup.enter="handleSearch"></el-input>
+
+                        <el-button type="primary" icon="Search" @click="handleSearch">搜索</el-button>
+                        <el-button type="success" icon="Plus" @click="handleCreate" style="margin-left: auto;">新增游戏内容</el-button>
+                    </div>
+
+                    <!-- Table Area -->
+                    <div class="table-container">
+                        <el-table v-loading="listLoading" :data="list" border stripe style="width: 100%" header-cell-class-name="bg-gray-50">
+                            <el-table-column prop="game_id" label="游戏ID" width="110" fixed="left"></el-table-column>
+                            
+                            <el-table-column label="游戏名称" min-width="220" fixed="left">
+                                <template #default="{ row }">
+                                    <div style="display: flex; align-items: center; gap: 12px;">
+                                        <el-image :src="row.game_icon" class="game-icon-preview" :preview-src-list="[row.game_icon]" preview-teleported>
+                                            <template #error><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f5f7fa;color:#909399;"><el-icon><Picture /></el-icon></div></template>
+                                        </el-image>
+                                        <div class="game-name-wrapper">
+                                            <span class="game-name-text">{{ row.game_name }}</span>
+                                            <div>
+                                                <el-tag size="small" type="danger" effect="dark" v-if="row.is_hot" style="margin-right: 4px;">HOT</el-tag>
+                                                <el-tag size="small" type="success" effect="dark" v-if="row.is_new">NEW</el-tag>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </el-table-column>
+
+                            <el-table-column prop="game_provider" label="提供方" width="120" align="center">
+                                <template #default="{ row }"><el-tag size="small" type="info">{{ row.game_provider }}</el-tag></template>
+                            </el-table-column>
+                            
+                            <el-table-column prop="game_category" label="分类" width="130" align="center"></el-table-column>
+                            <el-table-column prop="sort_weight" label="排序权重" width="100" align="center" sortable></el-table-column>
+
+                            <el-table-column label="状态" width="100" align="center">
+                                <template #default="{ row }">
+                                    <span v-if="row.status === 'ON_SHELF'" style="color: #67c23a; font-size: 13px;"><i class="status-dot status-on"></i>已上架</span>
+                                    <span v-else style="color: #f56c6c; font-size: 13px;"><i class="status-dot status-off"></i>已下架</span>
+                                </template>
+                            </el-table-column>
+
+                            <el-table-column prop="operator" label="操作人" width="120" align="center"></el-table-column>
+                            <el-table-column prop="update_time" label="更新时间" width="170" align="center"></el-table-column>
+
+                            <el-table-column label="Action" width="220" fixed="right" align="center">
+                                <template #default="{ row }">
+                                    <el-button link type="primary" @click="handleUpdate(row)">编辑</el-button>
+                                    <el-divider direction="vertical"></el-divider>
+                                    <el-button link :type="row.status === 'ON_SHELF' ? 'warning' : 'success'" @click="handleToggleStatus(row)">
+                                        {{ row.status === 'ON_SHELF' ? '下架' : '上架' }}
+                                    </el-button>
+                                    <el-divider direction="vertical"></el-divider>
+                                    <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+
+                        <!-- Pagination -->
+                        <div class="pagination-container">
+                            <el-pagination v-model:current-page="listQuery.page" v-model:page-size="listQuery.limit" :page-sizes="[10, 20, 50, 100]" background layout="total, sizes, prev, pager, next, jumper" :total="total" @size-change="getList" @current-change="getList" />
+                        </div>
+                    </div>
+
+                    <!-- Form Dialog -->
+                    <el-dialog :title="dialogStatus === 'create' ? '新增游戏内容' : '编辑游戏内容'" v-model="dialogFormVisible" width="650px" destroy-on-close>
+                        <el-form ref="dataFormRef" :model="temp" :rules="rules" label-width="120px" label-position="right">
+                            
+                            <el-form-item label="游戏提供方" prop="game_provider">
+                                <el-select v-model="temp.game_provider" style="width: 100%;">
+                                    <el-option label="iLOTBET" value="iLOTBET"></el-option>
+                                    <el-option label="Evolution" value="Evolution"></el-option>
+                                    <el-option label="Spribe" value="Spribe"></el-option>
+                                </el-select>
+                            </el-form-item>
+
+                            <el-form-item label="游戏名称" prop="game_name">
+                                <el-input v-model="temp.game_name" placeholder="请输入界面展示用名称"></el-input>
+                            </el-form-item>
+
+                            <el-form-item label="游戏分类" prop="game_category">
+                                <el-select v-model="temp.game_category" style="width: 100%;">
+                                    <el-option label="Crash Games" value="Crash Games"></el-option>
+                                    <el-option label="Slots" value="Slots"></el-option>
+                                    <el-option label="Table Games" value="Table Games"></el-option>
+                                    <el-option label="Live Casino" value="Live Casino"></el-option>
+                                </el-select>
+                            </el-form-item>
+
+                            <el-form-item label="游戏图标URL" prop="game_icon">
+                                <el-input v-model="temp.game_icon" placeholder="请输入CDN地址"></el-input>
+                            </el-form-item>
+                            
+                            <el-row :gutter="20">
+                                <el-col :span="12">
+                                    <el-form-item label="游戏封面URL" prop="game_bg"><el-input v-model="temp.game_bg" placeholder="选填，CDN地址"></el-input></el-form-item>
+                                </el-col>
+                                <el-col :span="12">
+                                    <el-form-item label="动画封面URL" prop="game_bg_lottie"><el-input v-model="temp.game_bg_lottie" placeholder="选填，CDN地址"></el-input></el-form-item>
+                                </el-col>
+                            </el-row>
+
+                            <el-form-item label="跳转链接" prop="jump_url">
+                                <el-input v-model="temp.jump_url" placeholder="iLOT或其他游戏方链接"></el-input>
+                            </el-form-item>
+                            
+                            <el-row :gutter="20">
+                                <el-col :span="12">
+                                    <el-form-item label="排序权重" prop="sort_weight">
+                                        <el-input-number v-model="temp.sort_weight" :min="0" :max="9999" style="width: 100%;"></el-input-number>
+                                        <div style="font-size: 12px; color: #909399; margin-top: 4px; line-height: 1.2;">数值越大越靠前</div>
+                                    </el-form-item>
+                                </el-col>
+                                <el-col :span="12">
+                                    <el-form-item label="上下架状态" prop="status">
+                                        <el-radio-group v-model="temp.status">
+                                            <el-radio-button label="ON_SHELF">上架</el-radio-button>
+                                            <el-radio-button label="OFF_SHELF">下架</el-radio-button>
+                                        </el-radio-group>
+                                    </el-form-item>
+                                </el-col>
+                            </el-row>
+
+                            <el-form-item label="角标配置">
+                                <el-checkbox v-model="temp.is_hot">热门 (HOT)</el-checkbox>
+                                <el-checkbox v-model="temp.is_new">新游 (NEW)</el-checkbox>
+                            </el-form-item>
+
+                            <el-form-item label="人群规则" prop="crowd_rule">
+                                <el-input v-model="temp.crowd_rule" placeholder="选填，关联标签平台规则ID"></el-input>
+                            </el-form-item>
+
+                            <el-form-item label="游戏描述" prop="game_desc">
+                                <el-input type="textarea" v-model="temp.game_desc" :rows="3" placeholder="选填，用于详情或分享展示"></el-input>
+                            </el-form-item>
+
+                        </el-form>
+                        <template #footer>
+                            <span class="dialog-footer">
+                                <el-button @click="dialogFormVisible = false">取消</el-button>
+                                <el-button type="primary" :loading="submitLoading" @click="dialogStatus === 'create' ? createData() : updateData()">确定</el-button>
+                            </span>
+                        </template>
+                    </el-dialog>
+                </div>
+            `
+            ,
+            setup() {
+                const list = ref([]);
+                const total = ref(0);
+                const listLoading = ref(true);
+                
+                const listQuery = reactive({ page: 1, limit: 10, game_provider: '', game_category: '', keyword: '' });
+
+                const getList = async () => {
+                    listLoading.value = true;
+                    try {
+                        const response = await apiService.getGames(listQuery);
+                        list.value = response.data;
+                        total.value = response.total;
+                    } catch (error) {
+                        ElMessage.error('获取数据失败');
+                    } finally {
+                        listLoading.value = false;
+                    }
+                };
+
+                const handleSearch = () => { listQuery.page = 1; getList(); };
+                onMounted(() => { getList(); });
+
+                const dialogFormVisible = ref(false);
+                const dialogStatus = ref('');
+                const submitLoading = ref(false);
+                const dataFormRef = ref(null);
+
+                const getEmptyTemp = () => ({
+                    game_id: '', game_provider: 'iLOTBET', game_name: '', game_icon: '', game_bg: '', game_bg_lottie: '', 
+                    game_category: '', game_desc: '', jump_url: '', crowd_rule: '', sort_weight: 0, status: 'ON_SHELF', is_hot: false, is_new: false
+                });
+
+                const temp = reactive(getEmptyTemp());
+
+                const rules = reactive({
+                    game_provider: [{ required: true, message: '请选择游戏提供方', trigger: 'change' }],
+                    game_name: [{ required: true, message: '请输入游戏名称', trigger: 'blur' }],
+                    game_icon: [{ required: true, message: '请输入游戏图标URL', trigger: 'blur' }],
+                    game_category: [{ required: true, message: '请选择游戏分类', trigger: 'change' }],
+                    jump_url: [{ required: true, message: '请输入跳转链接', trigger: 'blur' }],
+                    status: [{ required: true, message: '请选择状态', trigger: 'change' }]
+                });
+
+                const handleCreate = () => {
+                    Object.assign(temp, getEmptyTemp());
+                    dialogStatus.value = 'create';
+                    dialogFormVisible.value = true;
+                    Vue.nextTick(() => { if (dataFormRef.value) dataFormRef.value.clearValidate(); });
+                };
+
+                const createData = () => {
+                    dataFormRef.value.validate(async (valid) => {
+                        if (valid) {
+                            submitLoading.value = true;
+                            try {
+                                await apiService.addGame(temp);
+                                ElMessage.success('新增成功');
+                                dialogFormVisible.value = false;
+                                getList();
+                            } finally { submitLoading.value = false; }
+                        }
+                    });
+                };
+
+                const handleUpdate = (row) => {
+                    Object.assign(temp, row);
+                    dialogStatus.value = 'update';
+                    dialogFormVisible.value = true;
+                    Vue.nextTick(() => { if (dataFormRef.value) dataFormRef.value.clearValidate(); });
+                };
+
+                const updateData = () => {
+                    dataFormRef.value.validate(async (valid) => {
+                        if (valid) {
+                            submitLoading.value = true;
+                            try {
+                                await apiService.updateGame(temp);
+                                ElMessage.success('编辑成功');
+                                dialogFormVisible.value = false;
+                                getList();
+                            } finally { submitLoading.value = false; }
+                        }
+                    });
+                };
+
+                const handleToggleStatus = async (row) => {
+                    const actionText = row.status === 'ON_SHELF' ? '下架' : '上架';
+                    const newStatus = row.status === 'ON_SHELF' ? 'OFF_SHELF' : 'ON_SHELF';
+                    try {
+                        await ElMessageBox.confirm(`确认要${actionText}游戏 "${row.game_name}" 吗？`, '提示', { type: 'warning' });
+                        await apiService.updateGame({ ...row, status: newStatus });
+                        ElMessage.success(`已${actionText}`);
+                        getList();
+                    } catch (e) {} // Canceled
+                };
+
+                const handleDelete = async (row) => {
+                    try {
+                        await ElMessageBox.confirm(`确认永久删除游戏 "${row.game_name}" 吗？此操作不可逆！`, '危险操作', { type: 'error' });
+                        await apiService.deleteGame(row.game_id);
+                        ElMessage.success('删除成功');
+                        if (list.value.length === 1 && listQuery.page > 1) listQuery.page--;
+                        getList();
+                    } catch (e) {} // Canceled
+                };
+
+                return { list, total, listLoading, listQuery, getList, handleSearch, dialogFormVisible, dialogStatus, temp, rules, dataFormRef, submitLoading, handleCreate, createData, handleUpdate, updateData, handleToggleStatus, handleDelete };
+            }
+        });
+
+        // 占位视图（用于演示侧边栏切换）
+        const PlaceholderView = defineComponent({
+            props: ['title'],
+            template: `<div class="empty-placeholder"><el-icon :size="48" color="#dcdfe6"><Warning /></el-icon><h3 style="margin-top: 16px; color: #606266;">{{ title }}</h3><p style="margin-top: 8px; font-size: 14px;">此模块在本地项目中将作为独立组件实现...</p></div>`
+        });
+
+
+        /* =========================================================================
+         * [ 文件 4: 布局层 ] (对应本地: src/layout/AppLayout.vue)
+         * 包含侧边栏菜单（还原您的截图）和顶部面包屑
+         * ========================================================================= */
+        const AppLayout = defineComponent({
+            template: `
+                <div class="layout-sidebar" :style="{ width: isCollapse ? '64px' : '210px' }">
+                    <div class="logo-container">
+                        <img src="https://placehold.co/40x40/24be58/white?text=MK" alt="logo" style="border-radius: 50%; width: 24px; margin-right: 8px;" />
+                        <span v-show="!isCollapse">Maker PC</span>
+                    </div>
+                    <el-scrollbar>
+                        <el-menu 
+                            :default-active="activeMenu"
+                            :collapse="isCollapse"
+                            background-color="transparent"
+                            text-color="#bfcbd9"
+                            active-text-color="#ffffff"
+                            :collapse-transition="false"
+                            unique-opened>
+                            
+                            <!-- 基础菜单 (对应截图) -->
+                            <el-menu-item index="build" @click="handleNav('build', '页面搭建')"><el-icon><Menu /></el-icon><template #title>页面搭建</template></el-menu-item>
+                            <el-menu-item index="badge" @click="handleNav('badge', '勋章墙')"><el-icon><Trophy /></el-icon><template #title>勋章墙</template></el-menu-item>
+                            <el-menu-item index="survey" @click="handleNav('survey', '问卷管理')"><el-icon><Document /></el-icon><template #title>问卷管理</template></el-menu-item>
+                            
+                            <el-sub-menu index="security">
+                                <template #title><el-icon><Lock /></el-icon><span>安全中心</span></template>
+                                <el-menu-item index="security-1" @click="handleNav('security-1', '考试题目', '安全中心')">考试题目</el-menu-item>
+                            </el-sub-menu>
+
+                            <el-menu-item index="competitions" @click="handleNav('competitions', 'Popular competitions')"><el-icon><Star /></el-icon><template #title>Popular competitions</template></el-menu-item>
+
+                            <el-sub-menu index="ad-platform">
+                                <template #title><el-icon><DataBoard /></el-icon><span>广告平台管理</span></template>
+                                <el-menu-item index="ad-pos" @click="handleNav('ad-pos', '广告位管理', '广告平台管理')">广告位管理</el-menu-item>
+                                <el-menu-item index="ad-mat" @click="handleNav('ad-mat', '广告素材管理', '广告平台管理')">广告素材管理</el-menu-item>
+                                <el-menu-item index="ad-rule" @click="handleNav('ad-rule', '人群规则管理', '广告平台管理')">人群规则管理</el-menu-item>
+                            </el-sub-menu>
+
+                            <el-menu-item index="data-src" @click="handleNav('data-src', '数据源管理')"><el-icon><PieChart /></el-icon><template #title>数据源管理</template></el-menu-item>
+
+                            <el-sub-menu index="capp">
+                                <template #title><el-icon><Iphone /></el-icon><span>CAPP页面管理</span></template>
+                                <el-menu-item index="capp-group" @click="handleNav('capp-group', '页面分组管理', 'CAPP页面管理')">页面分组管理</el-menu-item>
+                            </el-sub-menu>
+
+                            <el-sub-menu index="bapp">
+                                <template #title><el-icon><Cellphone /></el-icon><span>BAPP页面管理</span></template>
+                                <el-menu-item index="bapp-group" @click="handleNav('bapp-group', '页面分组管理', 'BAPP页面管理')">页面分组管理</el-menu-item>
+                            </el-sub-menu>
+
+                            <!-- ================= 新增：Game Center 管理 ================= -->
+                            <el-sub-menu index="game-center">
+                                <template #title>
+                                    <el-icon><Platform /></el-icon>
+                                    <span>Game Center管理</span>
+                                </template>
+                                <el-menu-item index="game-content" @click="handleNav('game-content', '游戏内容管理', 'Game Center管理')">游戏内容管理</el-menu-item>
+                                <el-menu-item index="game-category" @click="handleNav('game-category', '游戏分类管理', 'Game Center管理')">游戏分类管理</el-menu-item>
+                                <el-menu-item index="game-global" @click="handleNav('game-global', '全局设置管理', 'Game Center管理')">全局设置管理</el-menu-item>
+                            </el-sub-menu>
+
+                        </el-menu>
+                    </el-scrollbar>
+                </div>
+
+                <div class="layout-main">
+                    <header class="layout-header">
+                        <div class="header-left">
+                            <el-icon class="hamburger" @click="toggleSidebar"><Fold v-if="!isCollapse"/><Expand v-else/></el-icon>
+                            <el-breadcrumb separator="/">
+                                <el-breadcrumb-item v-if="currentPath[0]">{{ currentPath[0] }}</el-breadcrumb-item>
+                                <el-breadcrumb-item v-if="currentPath[1]">{{ currentPath[1] }}</el-breadcrumb-item>
+                            </el-breadcrumb>
+                        </div>
+                        <div class="user-info">
+                            <div class="avatar"><el-icon><UserFilled /></el-icon></div>
+                            <span>simin.dai</span><el-icon style="margin-left: 6px;"><CaretBottom /></el-icon>
+                        </div>
+                    </header>
+
+                    <main class="layout-content">
+                        <!-- Dynamic View Rendering -->
+                        <component :is="currentViewComponent" :title="currentPath[1] || currentPath[0]"></component>
+                    </main>
+                </div>
+            `
+            ,
+            setup() {
+                const isCollapse = ref(false);
+                const activeMenu = ref('game-content');
+                const currentPath = ref(['Game Center管理', '游戏内容管理']);
+
+                const toggleSidebar = () => { isCollapse.value = !isCollapse.value; };
+
+                const handleNav = (menuId, title, parentTitle = null) => {
+                    activeMenu.value = menuId;
+                    currentPath.value = parentTitle ? [parentTitle, title] : [title];
+                };
+
+                const currentViewComponent = computed(() => {
+                    return activeMenu.value === 'game-content' ? GameContentManageView : PlaceholderView;
+                });
+
+                return { isCollapse, activeMenu, currentPath, toggleSidebar, handleNav, currentViewComponent };
+            }
+        });
+
+        /* =========================================================================
+         * [ 文件 5: 入口文件 ] (对应本地: src/main.js)
+         * 负责实例化 Vue 和注册 Element Plus 插件
+         * ========================================================================= */
+        const rootApp = createApp(AppLayout);
+        for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+            rootApp.component(key, component);
+        }
+        rootApp.use(ElementPlus);
+        rootApp.mount('#app');
+    </script>
+</body>
+</html>
